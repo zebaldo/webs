@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSAP Dance|Mind Full Page</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-start: #FDFBF7; 
+            --text-color: black; 
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --accent: #8B5E3C;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-start); 
+            color: var(--text-color);
+            overflow-x: hidden;
+        }
+
+        body {
+            /* Height will be dynamic based on content, but we need some initial space */
+        }
+
+        /* --- LAYER 1: The Intro (Pinned) --- */
+        .intro-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 50;
+            pointer-events: none; /* Let clicks pass through if needed */
+        }
+
+        .bg-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            
+            background-image: url('wallpaper03.jpg'); 
+            background-size: contain; 
+            background-position: center;
+            background-repeat: no-repeat;
+            
+            opacity: 0; 
+            filter: blur(30px);
+            transform: scale(1.3);
+        }
+
+        .hero-section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .hero-text {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-weight: 700;
+            text-transform: lowercase;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            white-space: nowrap;
+            text-shadow: 0 2px 15px rgba(255, 255, 255, 0.6);
+        }
+        .char { display: inline-block; transform-origin: center center; will-change: transform, opacity; }
+
+        /* --- LAYER 2: The Main Content (Scrolling) --- */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            background-color: var(--bg-start);
+            /* Padding top ensures content starts below the fold initially */
+            padding-top: 100vh; 
+        }
+
+        /* --- Navbar --- */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2rem 3rem;
+            box-sizing: border-box;
+            z-index: 100; /* Always on top */
+            
+            opacity: 0;
+            transform: translateY(-20px);
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(253,251,247,0.95), transparent);
+        }
+        .navbar.visible { pointer-events: auto; }
+        .nav-logo { font-weight: 700; font-size: 1.2rem; text-transform: lowercase; letter-spacing: -0.02em; }
+        .nav-links a { margin-left: 2rem; text-decoration: none; color: black; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500; }
+
+        /* --- Grid Section (The 4 Cards) --- */
+        .cards-section {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 3rem;
+            padding: 0 4rem;
+            //max-width: 2600px;
+            margin: 0 auto;
+            margin-bottom: 6rem; /* Space before map */
+            
+            /* Animation State */
+            opacity: 0; 
+            transform: translateY(50px);
+        }
+
+        .left-column { display: flex; flex-direction: column; gap: 2rem; }
+        .right-column { display: flex; height: 100%; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .text-card h2 { margin-top: 0; font-size: 2rem; font-weight: 600; margin-bottom: 1rem; text-transform: lowercase; }
+        .text-card p { line-height: 1.6; color: #555; font-size: 1rem; margin: 0; }
+
+        .review-card p { font-style: italic; color: #444; line-height: 1.5; margin-bottom: 1rem; font-size: 0.95rem; }
+        .review-card .author { font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #000; }
+        .review-card .stars { color: #D6C6B0; font-size: 0.8rem; margin-bottom: 0.5rem; }
+
+        .image-card {
+            height: 100%; /* Stretch to match left column height roughly */
+            min-height: 400px;
+            padding: 0; 
+            overflow: hidden;
+            display: flex;
+            align-items: flex-start; 
+            justify-content: center;
+        }
+        .image-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        /* --- Full Width Sections (Map & Schedule) --- */
+        .full-width-section {
+            width: 100%;
+            background: var(--card-bg);
+            margin-bottom: 4rem;
+            padding: 4rem;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.02);
+        }
+
+        .section-header {
+            font-size: 2rem;
+            font-weight: 600;
+            text-transform: lowercase;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 1rem;
+        }
+
+        /* Map Styling */
+        .map-container {
+            width: 100%;
+            height: 400px;
+            background-color: #eee;
+            background-image: url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=1600&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .map-pin {
+            background: var(--accent);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Schedule Table Styling */
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .schedule-table th, .schedule-table td {
+            text-align: left;
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        .schedule-table th {
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+        }
+        .schedule-table tr:last-child td { border-bottom: none; }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            .cards-section { grid-template-columns: 1fr; padding: 0 2rem; }
+            .right-column { height: 300px; margin-top: 2rem; }
+            .full-width-section { padding: 2rem; }
+            .schedule-table th, .schedule-table td { padding: 1rem 0.5rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- LAYER 1: INTRO (Fixed & Pinned) -->
+    <header class="intro-layer">
+        <div class="bg-image"></div>
+        <div class="hero-section">
+            <h1 class="hero-text">dance|mind</h1>
+        </div>
+    </header>
+
+    <!-- LAYER 2: MAIN CONTENT (Scrolling) -->
+    <nav class="navbar">
+        <div class="nav-logo">dance|mind</div>
+        <div class="nav-links">
+            <a href="#">Work</a>
+            <a href="#">Studio</a>
+            <a href="#">Contact</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        
+        <!-- The 4 Cards Section -->
+        <section class="cards-section">
+            <div class="left-column">
+                <div class="card text-card">
+                    <h2>The Studio</h2>
+                    <p>
+                        Movement is meditation. Our studio is a sanctuary designed to align your body and spirit. 
+                        With natural light flooding through large windows and floors polished by a thousand pirouettes, 
+                        we offer a space where creativity flows freely.
+                    </p>
+                </div>
+
+                <div class="card review-card">
+                    <div class="stars">★★★★★</div>
+                    <p>"I've never felt more connected to my body. The instructors are incredible and the atmosphere is simply magical."</p>
+                    <div class="author">— Sarah Jenkins</div>
+                </div>
+
+                <div class="card review-card">
+                    <div class="stars">★★★★★</div>
+                    <p>"A truly transformative experience. The watercolor ambiance and the flow of the class changed my weekly routine completely."</p>
+                    <div class="author">— Marcus Chen</div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="card image-card">
+                    <img src="https://images.unsplash.com/photo-1518605348420-56e64666459d?q=80&w=1000&auto=format&fit=crop" alt="Dance Studio Interior">
+                </div>
+            </div>
+        </section>
+
+        <!-- Full Width Map Card -->
+        <section class="full-width-section">
+            <h2 class="section-header">Find Us</h2>
+            <div class="map-container">
+                <div class="map-pin">We are here</div>
+            </div>
+            <p style="margin-top: 1rem; color: #666;">123 Ballet Lane, Arts District, City</p>
+        </section>
+
+        <!-- Full Width Schedule Card -->
+        <section class="full-width-section">
+            <h2 class="section-header">Weekly Schedule</h2>
+            <table class="schedule-table">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Time</th>
+                        <th>Class</th>
+                        <th>Instructor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Monday</td>
+                        <td>10:00 AM</td>
+                        <td>Morning Flow Yoga</td>
+                        <td>Sarah J.</td>
+                    </tr>
+                    <tr>
+                        <td>Monday</td>
+                        <td>06:00 PM</td>
+                        <td>Contemporary Ballet</td>
+                        <td>Elena R.</td>
+                    </tr>
+                    <tr>
+                        <td>Wednesday</td>
+                        <td>07:00 PM</td>
+                        <td>Improvisation</td>
+                        <td>Marcus C.</td>
+                    </tr>
+                    <tr>
+                        <td>Friday</td>
+                        <td>05:30 PM</td>
+                        <td>Barre & Stretch</td>
+                        <td>Sarah J.</td>
+                    </tr>
+                    <tr>
+                        <td>Saturday</td>
+                        <td>09:00 AM</td>
+                        <td>Open Workshop</td>
+                        <td>Guest</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <div style="height: 10vh;"></div> <!-- Spacer at bottom -->
+    </main>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 1. Split Text (Still in the header) ---
+        const textElement = document.querySelector('.hero-text');
+        const textContent = textElement.innerText;
+        textElement.innerHTML = '';
+
+        textContent.split('').forEach(char => {
+            const span = document.createElement('span');
+            span.innerText = char;
+            span.classList.add('char');
+            if(char === '|') span.style.margin = '0 10px';
+            textElement.appendChild(span);
+        });
+
+        // --- 2. Calculate Text Movement ---
+        const rect = textElement.getBoundingClientRect();
+
+        // --- 3. Create Timeline with Pinning ---
+        const tl = gsap.timeline({
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "+=1200", // Duration of the pinned animation
+                scrub: 0.5,
+                pin: ".intro-layer", // PIN the intro layer (text/bg)
+                // markers: true // Debug if needed
+            }
+        });
+
+        // --- 4. Animate Intro Layer (Fixed) ---
+        
+        // Background
+        tl.to(".bg-image", {
+            opacity: 1,
+            filter: "blur(0px)", 
+            scale: 1,            
+            duration: 1
+        }, 0);
+
+        // Text Move & Scale
+        tl.to(".char", {
+            y: -rect.top, 
+            opacity: 0.8, 
+            scale: 0.5, 
+            stagger: { amount: 0.5, from: "center" },
+            ease: "power1.inOut"
+        }, 0); 
+
+        // Disappear Text & Fade In Navbar
+        tl.to(".char", {
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.02, 
+            ease: "power2.in"
+        }, ">"); 
+
+        tl.to(".navbar", {
+            opacity: 1,
+            y: 0, 
+            duration: 0.8,
+            onStart: () => document.querySelector('.navbar').classList.add('visible')
+        }, "<");
+
+        // Blur Out Background to INVISIBILITY
+        tl.to(".bg-image", {
+            filter: "blur(60px)", 
+            opacity: 0,           
+            duration: 1.5
+        }, "<"); 
+
+        // --- 5. Animate The Cards (Which are scrolling underneath) ---
+        // We fade them in and move them up slightly to emphasize arrival
+        tl.to(".cards-section", {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: "power2.out"
+        }, "<"); // Sync with background fade out
+
+        // --- 6. After Pin (Natural Scroll) ---
+        // Once the pin ends (after 1200px), the user naturally scrolls past the cards.
+        // We don't need GSAP for the map/schedule appearance unless we want parallax,
+        // but the request asked for "natural scroll".
+        
+        // Optional: Add a simple fade-in trigger for the Map and Schedule as they enter viewport
+        gsap.utils.toArray('.full-width-section').forEach(section => {
+            gsap.from(section, {
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top 80%", // Start when top of section hits 80% viewport height
+                    toggleActions: "play none none reverse"
+                },
+                y: 50,
+                opacity: 0,
+                duration: 0.8,
+                ease: "power2.out"
+            });
+        });
+
+    </script>
+</body>
+</html>
